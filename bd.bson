@@ -1,0 +1,60 @@
+-- Tabla de Zonas (ej. Cusco Centro, Wanchaq, San Blas)
+CREATE TABLE zonas (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT
+);
+
+-- Tabla de Usuarios (Admin Municipal, Ciudadanos, Conductores)
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    nombre_completo VARCHAR(150) NOT NULL,
+    correo VARCHAR(150) UNIQUE NOT NULL,
+    contrasena_hash VARCHAR(255) NOT NULL,
+    rol VARCHAR(50) CHECK (rol IN ('ADMINISTRADOR', 'CONDUCTOR', 'CIUDADANO')),
+    zona_id INT REFERENCES zonas(id) NULL, -- Zona asignada o de residencia
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabla de Camiones
+CREATE TABLE camiones (
+    id SERIAL PRIMARY KEY,
+    placa VARCHAR(20) UNIQUE NOT NULL,
+    capacidad_tn DECIMAL(5,2) NOT NULL,
+    estado VARCHAR(50) CHECK (estado IN ('ACTIVO', 'EN_MANTENIMIENTO', 'INACTIVO')),
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabla de Rutas
+CREATE TABLE rutas (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL, -- ej. Ruta 1, Ruta 3
+    zona_id INT REFERENCES zonas(id),
+    estado VARCHAR(50) CHECK (estado IN ('PENDIENTE', 'EN_PROGRESO', 'COMPLETADA')),
+    fecha_ultima_completada TIMESTAMP
+);
+
+-- Tabla de Asignación Diaria (Recolección de Residuos)
+-- De aquí sacas el dato de "Residuos Hoy: 12.5 TN"
+CREATE TABLE asignaciones_diarias (
+    id SERIAL PRIMARY KEY,
+    fecha DATE NOT NULL,
+    camion_id INT REFERENCES camiones(id),
+    conductor_id INT REFERENCES usuarios(id),
+    ruta_id INT REFERENCES rutas(id),
+    residuos_recolectados_tn DECIMAL(5,2) DEFAULT 0.0, 
+    estado VARCHAR(50) CHECK (estado IN ('PROGRAMADA', 'EN_PROGRESO', 'COMPLETADA'))
+);
+
+-- Tabla de Incidencias (Las alertas rojas/amarillas de tu dashboard)
+CREATE TABLE incidencias (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    tipo_incidencia VARCHAR(50) CHECK (tipo_incidencia IN ('ACUMULACION_RESIDUOS', 'RETRASO', 'OTRO')),
+    estado VARCHAR(50) CHECK (estado IN ('ABIERTA', 'EN_PROGRESO', 'RESUELTA')),
+    reportado_por INT REFERENCES usuarios(id),
+    ruta_id INT REFERENCES rutas(id) NULL,
+    latitud DECIMAL(10,8),
+    longitud DECIMAL(11,8),
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
